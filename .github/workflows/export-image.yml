@@ -1,0 +1,41 @@
+name: Export Docker Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: '要导出的镜像名，如 kalilinux/kali-rolling'
+        required: true
+        default: 'kalilinux/kali-rolling'
+  push:
+    branches: [main]
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 确定镜像名
+        id: img
+        run: |
+          IMG="${{ github.event.inputs.image }}"
+          if [ -z "$IMG" ]; then
+            IMG="kalilinux/kali-rolling"
+          fi
+          echo "name=$IMG" >> "$GITHUB_OUTPUT"
+
+      - name: 拉取并导出为 tar.gz
+        run: |
+          echo "导出镜像: ${{ steps.img.outputs.name }}"
+          docker pull "${{ steps.img.outputs.name }}"
+          docker save "${{ steps.img.outputs.name }}" | gzip > image.tar.gz
+          ls -lh image.tar.gz
+
+      - name: 上传 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar.gz
+          retention-days: 7
