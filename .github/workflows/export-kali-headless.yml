@@ -1,0 +1,48 @@
+name: Export Kali Headless (arm64)
+
+# 推送到 main 自动触发；也可在 Actions 页面手动 Run workflow
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base_image:
+        description: '基础 Kali 镜像，默认 kalilinux/kali-rolling'
+        required: false
+        default: 'kalilinux/kali-rolling'
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 设置 QEMU（在 amd64 runner 上构建 arm64 镜像需要）
+        uses: docker/setup-qemu-action@v3
+
+      - name: 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 构建 arm64 Kali（预装 headless 工具集）
+        run: |
+          BASE="${{ github.event.inputs.base_image }}"
+          if [ -z "$BASE" ]; then BASE="kalilinux/kali-rolling"; fi
+          docker buildx build \
+            --platform linux/arm64 \
+            --build-arg BASE_IMAGE="$BASE" \
+            --tag kali-headless:arm64 \
+            --load \
+            .
+
+      - name: 导出并压缩为 tar.gz
+        run: |
+          docker save kali-headless:arm64 | gzip > image.tar.gz
+          ls -lh image.tar.gz
+
+      - name: 上传 artifact（保留 7 天）
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar.gz
+          retention-days: 7

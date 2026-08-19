@@ -1,5 +1,6 @@
 name: Export Docker Image
 
+# 仅手动触发（Run workflow）。arm64 + 预装 headless 的构建见 export-kali-headless.yml
 on:
   workflow_dispatch:
     inputs:
@@ -7,8 +8,6 @@ on:
         description: '要导出的镜像名，如 kalilinux/kali-rolling'
         required: true
         default: 'kalilinux/kali-rolling'
-  push:
-    branches: [main]
 
 jobs:
   export:
